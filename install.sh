@@ -9,7 +9,7 @@ log=/tmp/atria-install.log
 fail() { echo "error: $*" >&2; exit 1; }
 
 get() { # url file: any downloader that works on this router
-    { command -v wget >/dev/null 2>&1 && wget -q -O "$2" "$1" 2>/dev/null; } ||
+    { command -v wget >/dev/null 2>&1 && wget -q -T 60 -O "$2" "$1" 2>/dev/null; } ||
     { command -v uclient-fetch >/dev/null 2>&1 && uclient-fetch -q -T 60 -O "$2" "$1" 2>/dev/null; } ||
     { command -v curl >/dev/null 2>&1 && curl -fsSL -m 300 -o "$2" "$1"; }
 }
