@@ -8,10 +8,10 @@ log=/tmp/atria-install.log
 
 fail() { echo "error: $*" >&2; exit 1; }
 
-get() { # url file
-    if command -v curl >/dev/null 2>&1; then curl -fsSL -m 300 -o "$2" "$1"
-    elif command -v uclient-fetch >/dev/null 2>&1; then uclient-fetch -q -T 60 -O "$2" "$1"
-    else wget -q -O "$2" "$1"; fi
+get() { # url file: any downloader that works on this router
+    { command -v wget >/dev/null 2>&1 && wget -q -O "$2" "$1" 2>/dev/null; } ||
+    { command -v uclient-fetch >/dev/null 2>&1 && uclient-fetch -q -T 60 -O "$2" "$1" 2>/dev/null; } ||
+    { command -v curl >/dev/null 2>&1 && curl -fsSL -m 300 -o "$2" "$1"; }
 }
 
 version_up() { # the new server answers on its web port
@@ -89,10 +89,13 @@ main() {
         *) fail "no build for $DISTRIB_ARCH" ;;
     esac
     mkdir -p /tmp/atria-new || fail "no /tmp"
+    echo "checking latest version ($arch)..."
     if ! get "$base/atria-srv-$arch.sha256" /tmp/atria-new/sum; then
         echo "no HTTPS support, installing it"
-        opkg update </dev/null >/dev/null
-        opkg install ca-bundle libustream-mbedtls </dev/null >/dev/null
+        echo "running: opkg update (may take a few minutes)"
+        opkg update </dev/null
+        echo "running: opkg install ca-bundle libustream-mbedtls"
+        opkg install ca-bundle libustream-mbedtls </dev/null
         get "$base/atria-srv-$arch.sha256" /tmp/atria-new/sum || fail "cannot download (network? clock?)"
     fi
     want=$(cut -d' ' -f1 /tmp/atria-new/sum)
@@ -113,6 +116,7 @@ main() {
         exit 0
     fi
 
+    echo "downloading..."
     get "$base/atria-srv-$arch" "$new" || fail "download failed"
     [ "$(sha256sum "$new" | cut -d' ' -f1)" = "$want" ] || fail "bad checksum"
     chmod 755 "$new"
@@ -124,6 +128,7 @@ main() {
         exit 0
     fi
 
+    echo "installing..."
     flash || fail "cannot write $bin"
     rm -rf /tmp/atria-new
     # The first start installs web, settings and the boot service.
